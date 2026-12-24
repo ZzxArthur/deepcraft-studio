@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #070c18;
+    --panel: rgba(15, 23, 42, 0.86);
+    --panel-border: rgba(56, 189, 248, 0.24);
+    --fg: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #38bdf8;
+    --amber: #fbbf24;
+    --emerald: #34d399;
+    --rose: #fb7185;
+    --purple: #a78bfa;
+    --sans: "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  sub, sup { font-size: 0.68em; line-height: 0; vertical-align: baseline; position: relative; }
+  sub { bottom: -0.22em; }
+  sup { top: -0.4em; }
+  body {
+    width: {{ width }}px;
+    height: {{ height }}px;
+    overflow: hidden;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+      radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 42%),
+      radial-gradient(circle at 86% 84%, rgba(167, 139, 250, 0.11), transparent 40%);
+    background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%;
+    color: var(--fg);
+    font-family: var(--sans);
+    display: flex;
+    flex-direction: column;
+    padding: {{ "28px 46px 108px" if aspect == "16:9" else "44px 38px 205px" }};
+    position: relative;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: {{ "17px" if aspect == "16:9" else "20px" }};
+    color: var(--muted);
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .series-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #e2e8f0;
+    font-weight: 700;
+  }
+  .ep-pill {
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--blue);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    padding: 2px 11px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: {{ "14px" if aspect == "16:9" else "17px" }};
+  }
+  .scene-head {
+    margin-top: 14px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .scene-head h1 {
+    font-size: {{ "32px" if aspect == "16:9" else "34px" }};
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+  .role-badge {
+    flex: 0 0 auto;
+    font-family: var(--mono);
+    font-size: {{ "14px" if aspect == "16:9" else "16px" }};
+    color: var(--emerald);
+    background: rgba(52, 211, 153, 0.12);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    padding: 4px 12px;
+    border-radius: 8px;
+  }
+  .stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    border-radius: 18px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 18px 24px;
+  }
+  canvas#viz {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .takeaway {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: {{ "18px" if aspect == "16:9" else "21px" }};
+    color: #cbd5e1;
+    background: rgba(15, 23, 42, 0.72);
+    border-left: 4px solid var(--blue);
+    padding: 10px 16px;
+    border-radius: 0 10px 10px 0;
+  }
+  .takeaway b { color: var(--amber); }
+  /* Formula breakdown DOM layout */
+  .formula-wrap {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+  }
+  .formula-main {
+    background: rgba(7, 12, 24, 0.92);
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    border-radius: 14px;
+    padding: {{ "20px 26px" if aspect == "16:9" else "24px 20px" }};
+    text-align: center;
+    font-family: var(--mono);
+    font-size: {{ "30px" if aspect == "16:9" else "26px" }};
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: 0.02em;
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.16);
+  }
+  .terms-grid {
+    display: grid;
+    grid-template-columns: {{ "repeat(auto-fit, minmax(190px, 1fr))" if aspect == "16:9" else "1fr" }};
+    gap: 12px;
+  }
+  .term-card {
+    background: rgba(15, 23, 42, 0.94);
+    border: 1.5px solid rgba(148, 163, 184, 0.28);
+    border-radius: 12px;
+    padding: {{ "13px 14px" if aspect == "16:9" else "14px 16px" }};
+    opacity: 0.42;
+    transform: translateY(8px);
+    transition: none;
+  }
+  .term-card .sym {
+    font-family: var(--mono);
+    font-size: {{ "21px" if aspect == "16:9" else "22px" }};
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .term-card .desc {
+    font-size: {{ "15px" if aspect == "16:9" else "17px" }};
+    color: #e2e8f0;
+    line-height: 1.45;
+  }
+  .c-blue { color: var(--blue); border-color: rgba(56, 189, 248, 0.65) !important; box-shadow: 0 0 18px rgba(56, 189, 248, 0.22); }
+  .c-amber { color: var(--amber); border-color: rgba(251, 191, 36, 0.65) !important; box-shadow: 0 0 18px rgba(251, 191, 36, 0.2); }
+  .c-emerald { color: var(--emerald); border-color: rgba(52, 211, 153, 0.65) !important; box-shadow: 0 0 18px rgba(52, 211, 153, 0.2); }
+  .c-rose { color: var(--rose); border-color: rgba(251, 113, 133, 0.65) !important; box-shadow: 0 0 18px rgba(251, 113, 133, 0.2); }
+  .c-purple { color: var(--purple); border-color: rgba(167, 139, 250, 0.65) !important; box-shadow: 0 0 18px rgba(167, 139, 250, 0.2); }
+  /* Title card layout */
+  .title-hero {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 20px;
+    padding: 16px;
+  }
+  .hero-ep {
+    font-family: var(--mono);
+    font-size: 19px;
+    letter-spacing: 0.14em;
+    color: var(--blue);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    padding: 6px 20px;
+    border-radius: 999px;
+  }
+  .hero-title {
+    font-size: {{ "46px" if aspect == "16:9" else "40px" }};
+    font-weight: 900;
+    line-height: 1.24;
+    color: #fff;
+    max-width: 92%;
+  }
+  .hero-analogy {
+    font-size: {{ "21px" if aspect == "16:9" else "22px" }};
+    color: var(--amber);
+    max-width: 86%;
+    line-height: 1.5;
+  }
+  .hero-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+  .hero-chip {
+    font-size: 17px;
+    font-weight: 700;
+    padding: 8px 18px;
+    border-radius: 10px;
+    background: rgba(52, 211, 153, 0.12);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    color: #a7f3d0;
+  }
+  .hero-recap {
+    font-size: 15px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="series-tag">
+      <span class="ep-pill">EP{{ "%02d"|format(blueprint.ep_no) }} / {{ "%02d"|format(blueprint.total_eps) }}</span>
+      <span>{{ blueprint.series_title }}</span>
+    </span>
+    <span style="font-family:var(--mono);">{{ brand }} · SCENE {{ "%02d"|format(scene.step_no) }}/{{ "%02d"|format(total_scenes) }}</span>
+  </div>
+
+  <div class="scene-head">
+    <h1>{{ scene.heading }}</h1>
+    <span class="role-badge">{{ scene.subtitle_badge or scene.role }}</span>
+  </div>
+
+  <div class="stage" id="stage">
+    {% if scene.visual_type == "title_card" %}
+      <div class="title-hero" id="title-hero">
+        <div class="hero-ep">{{ blueprint.domain }} · EP{{ "%02d"|format(blueprint.ep_no) }}</div>
+        <div class="hero-title">{{ blueprint.title }}</div>
+        <div class="hero-analogy">直觉类比：{{ blueprint.intuition_analogy }}</div>
+        <div class="hero-chips">
+          {% for h in scene.visual_data.get("highlights", [blueprint.core_concept, "直觉图解", "核心公式"]) %}
+            <span class="hero-chip" data-idx="{{ loop.index0 }}">{{ h }}</span>
+          {% endfor %}
+        </div>
+        {% if blueprint.recap_prev %}
+          <div class="hero-recap">{{ blueprint.recap_prev }}</div>
+        {% endif %}
+      </div>
+    {% elif scene.visual_type == "formula_breakdown" %}
+      <div class="formula-wrap">
+        <div class="formula-main" id="formula-main">{{ (scene.formula_expr or blueprint.key_formula or "Q(s,a) ← Q + α[r + γ·max Q(s',a') − Q]") | mathfmt }}</div>
+        <div class="terms-grid" id="terms-grid">
+          {% for term in scene.formula_terms %}
+            <div class="term-card" data-color="c-{{ term.color }}" data-idx="{{ loop.index0 }}">
+              <div class="sym c-{{ term.color }}" style="border:none!important;box-shadow:none!important;">{{ term.symbol | mathfmt }}</div>
+              <div class="desc">{{ term.meaning }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <canvas id="viz" width="{{ 1140 if aspect == '16:9' else 620 }}" height="{{ 410 if aspect == '16:9' else 760 }}"></canvas>
+    {% endif %}
+  </div>
+
+  <div class="takeaway">
+    <b>核心要点：</b><span>{{ scene.takeaway }}</span>
+  </div>
+
+<script>
+(() => {
+  const SCENE = {{ scene_json | safe }};
+  const ASPECT = {{ aspect | tojson }};
+  const canvas = document.getElementById('viz');
+  const ctx = canvas ? canvas.getContext('2d') : null;
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOut(t) { return 1 - Math.pow(1 - clamp01(t), 3); }
+
+  const SUB_MAP = { '0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋','a':'ₐ','e':'ₑ','i':'ᵢ','j':'ⱼ','k':'ₖ','n':'ₙ','o':'ₒ','r':'ᵣ','s':'ₛ','t':'ₜ','x':'ₓ' };
+  const SUP_MAP = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','n':'ⁿ','t':'ᵗ','T':'ᵀ' };
+  function formatMathPlain(text) {
+    return String(text || '')
+      .replace(/_\{([^}]+)\}/g, (_, g) => [...g].map(ch => SUB_MAP[ch] || ch).join(''))
+      .replace(/\^\{([^}]+)\}/g, (_, g) => [...g].map(ch => SUP_MAP[ch] || ch).join(''))
+      .replace(/_([A-Za-z0-9])/g, (_, ch) => SUB_MAP[ch] || '_' + ch)
+      .replace(/\^([0-9+\-nT])/g, (_, ch) => SUP_MAP[ch] || '^' + ch);
+  }
+
+  function wrapTextLines(text, maxWidth, maxLines = 2) {
+    const s = formatMathPlain(text);
+    const lines = [];
+    let cur = '';
+    for (const ch of s) {
+      const test = cur + ch;
+      if (ctx.measureText(test).width > maxWidth && cur) {
+        lines.push(cur);
+        cur = ch;
+        if (lines.length >= maxLines - 1) break;
+      } else {
+        cur = test;
+      }
+    }
+    if (lines.length < maxLines && cur) {
+      let rest = cur;
+      const usedLen = lines.join('').length + cur.length;
+      if (usedLen < s.length) {
+        while (rest.length > 1 && ctx.measureText(rest + '…').width > maxWidth) rest = rest.slice(0, -1);
+        rest += '…';
+      }
+      lines.push(rest);
+    }
+    return lines;
+  }
+
+  function drawGridWorld(t) {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const vd = SCENE.visual_data || {};
+    const isWide = ASPECT === '16:9';
+    const cols = 4, rows = 4;
+    const cell = isWide ? 76 : 104;
+    const gridW = cols * cell, gridH = rows * cell;
+    const ox = isWide ? 66 : (W - gridW) / 2;
+    const oy = isWide ? (H - gridH) / 2 - 6 : 24;
+    const trap = [2, 1], goal = [3, 3];
+
+    const phase = t < 0.34 ? 0 : t < 0.68 ? 1 : 2;
+    const localT = phase === 0 ? t / 0.34 : phase === 1 ? (t - 0.34) / 0.34 : (t - 0.68) / 0.32;
+    const heat = phase === 0 ? 0.14 : phase === 1 ? 0.25 + 0.6 * localT : 0.95;
+
+    const paths = [
+      [[0,0],[1,0],[2,0],[2,1]],
+      [[0,0],[0,1],[1,1],[1,2],[2,2],[3,2],[3,3]],
+      [[0,0],[0,1],[0,2],[1,2],[2,2],[2,3],[3,3]],
+    ];
+    const pts = paths[phase];
+
+    // Draw grid cells
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const px = ox + x * cell, py = oy + y * cell;
+        const dist = (3 - x) + (3 - y);
+        let fill = 'rgba(15, 23, 42, 0.9)';
+        if (x === trap[0] && y === trap[1]) fill = 'rgba(244, 63, 94, 0.34)';
+        else if (x === goal[0] && y === goal[1]) fill = 'rgba(250, 204, 21, 0.32)';
+        else if (x === 0 && y === 0) fill = 'rgba(56, 189, 248, 0.18)';
+        else fill = `rgba(52, 211, 153, ${(Math.max(0, 6 - dist) / 13) * heat})`;
+
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = (x === trap[0] && y === trap[1]) ? 'rgba(251, 113, 133, 0.7)'
+          : (x === goal[0] && y === goal[1]) ? 'rgba(250, 204, 21, 0.75)'
+          : 'rgba(148, 163, 184, 0.32)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(px + 3, py + 3, cell - 6, cell - 6, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (x === trap[0] && y === trap[1]) {
+          ctx.fillStyle = '#fb7185';
+          ctx.font = `bold ${isWide ? 19 : 23}px monospace`;
+          ctx.fillText('-10', px + cell/2, py + cell/2 - 9);
+          ctx.font = `bold ${isWide ? 12 : 14}px "Noto Sans CJK SC", sans-serif`;
+          ctx.fillText('陷阱', px + cell/2, py + cell/2 + 14);
+        } else if (x === goal[0] && y === goal[1]) {
+          ctx.fillStyle = '#fde047';
+          ctx.font = `bold ${isWide ? 19 : 23}px monospace`;
+          ctx.fillText('+10', px + cell/2, py + cell/2 - 9);
+          ctx.font = `bold ${isWide ? 12 : 14}px "Noto Sans CJK SC", sans-serif`;
+          ctx.fillText('终点', px + cell/2, py + cell/2 + 14);
+        } else {
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.88)';
+          ctx.font = `bold ${isWide ? 17 : 21}px monospace`;
+          ctx.fillText(((6 - dist) * 1.5 * heat).toFixed(1), px + cell/2, py + cell/2 - (x === 0 && y === 0 ? 8 : 0));
+          if (x === 0 && y === 0) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = `bold ${isWide ? 11 : 13}px monospace`;
+            ctx.fillText('START', px + cell/2, py + cell/2 + 15);
+          }
+        }
+      }
+    }
+
+    // Interpolated glowing trajectory + agent
+    const segFloat = localT * (pts.length - 1);
+    const segIdx = Math.min(pts.length - 2, Math.floor(segFloat));
+    const segFrac = segFloat - segIdx;
+    const ax = pts[segIdx][0] + (pts[segIdx + 1][0] - pts[segIdx][0]) * segFrac;
+    const ay = pts[segIdx][1] + (pts[segIdx + 1][1] - pts[segIdx][1]) * segFrac;
+
+    ctx.strokeStyle = phase === 0 ? '#fb7185' : '#38bdf8';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i <= segIdx; i++) {
+      const cx = ox + pts[i][0] * cell + cell/2;
+      const cy = oy + pts[i][1] * cell + cell/2;
+      if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+    }
+    ctx.lineTo(ox + ax * cell + cell/2, oy + ay * cell + cell/2);
+    ctx.stroke();
+
+    // Glowing Agent circle
+    const gx = ox + ax * cell + cell/2;
+    const gy = oy + ay * cell + cell/2;
+    ctx.fillStyle = phase === 0 ? '#fb7185' : '#38bdf8';
+    ctx.shadowColor = phase === 0 ? '#fb7185' : '#38bdf8';
+    ctx.shadowBlur = 20;
+    ctx.beginPath();
+    ctx.arc(gx, gy, isWide ? 13 : 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Telemetry HUD (right side on 16:9, bottom on 9:16)
+    const hx = isWide ? ox + gridW + 52 : 30;
+    const hy = isWide ? 36 : oy + gridH + 24;
+    const hw = isWide ? W - hx - 38 : W - 60;
+    const hh = isWide ? 306 : 248;
+    const titles = ['Phase 1 · 随机探索（踩中陷阱）', 'Phase 2 · 价值热力反向传播', 'Phase 3 · 策略收敛至最优路径'];
+    const rets = ['-10.0（碰撞惩罚）', '+6.4（找到可行解）', '+9.6（全局最优）'];
+    const convs = [18 + Math.round(localT * 12), 45 + Math.round(localT * 35), 88 + Math.round(localT * 11)];
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.38)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(hx, hy, hw, hh, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = phase === 0 ? '#fb7185' : phase === 1 ? '#fbbf24' : '#34d399';
+    ctx.font = `bold ${isWide ? 23 : 22}px "Noto Sans CJK SC", sans-serif`;
+    ctx.fillText(titles[phase], hx + 26, hy + 46);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `${isWide ? 17 : 16}px monospace`;
+    ctx.fillText('V(s) ← V(s) + α [ r + γ·V(s\') − V(s) ]', hx + 26, hy + 86);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = `bold ${isWide ? 20 : 19}px "Noto Sans CJK SC", sans-serif`;
+    ctx.fillText(`当前累计回报：${rets[phase]}`, hx + 26, hy + 134);
+    ctx.fillText(`策略收敛度：${convs[phase]}%`, hx + 26, hy + 172);
+
+    // Progress bar
+    const barY = hy + 194;
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.2)';
+    ctx.beginPath();
+    ctx.roundRect(hx + 26, barY, hw - 52, 14, 7);
+    ctx.fill();
+    ctx.fillStyle = phase === 0 ? '#fb7185' : phase === 1 ? '#fbbf24' : '#34d399';
+    ctx.beginPath();
+    ctx.roundRect(hx + 26, barY, (hw - 52) * (convs[phase] / 100), 14, 7);
+    ctx.fill();
+
+    // Legend note inside HUD
+    if (vd.legend) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = `${isWide ? 15 : 14}px "Noto Sans CJK SC", sans-serif`;
+      const lines = wrapTextLines(vd.legend, hw - 52, 2);
+      lines.forEach((ln, idx) => ctx.fillText(ln, hx + 26, barY + 44 + idx * 22));
+    }
+  }
+
+  function drawNeuralFlow(t) {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const vd = SCENE.visual_data || {};
+    const layers = [3, 5, 5, 3];
+    const names = vd.layers || ['输入层', '隐藏特征 1', '隐藏特征 2', '输出概率'];
+    const isBack = vd.mode === 'backprop';
+    const xs = layers.map((_, i) => 120 + (i * (W - 240)) / (layers.length - 1));
+    const coords = layers.map((n, li) => {
+      const gap = Math.min(72, (H - 130) / n);
+      const startY = (H - (n - 1) * gap) / 2 + 12;
+      return Array.from({ length: n }, (_, ni) => [xs[li], startY + ni * gap]);
+    });
+
+    // Draw edges + moving signal pulses
+    const pulseWave = isBack ? (1 - t) * (layers.length - 1) : t * (layers.length - 1);
+    for (let li = 0; li < layers.length - 1; li++) {
+      const activeSeg = Math.max(0, 1 - Math.abs(pulseWave - (li + 0.5)) * 1.4);
+      for (const [x1, y1] of coords[li]) {
+        for (const [x2, y2] of coords[li + 1]) {
+          ctx.strokeStyle = isBack
+            ? `rgba(251, 113, 133, ${0.14 + 0.55 * activeSeg})`
+            : `rgba(56, 189, 248, ${0.14 + 0.55 * activeSeg})`;
+          ctx.lineWidth = 1.6 + 1.8 * activeSeg;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          if (activeSeg > 0.25) {
+            const p = clamp01(pulseWave - li);
+            const px = x1 + (x2 - x1) * p;
+            const py = y1 + (y2 - y1) * p;
+            ctx.fillStyle = isBack ? '#fb7185' : '#fde047';
+            ctx.beginPath();
+            ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    // Draw nodes & labels
+    coords.forEach((col, li) => {
+      const glow = Math.max(0, 1 - Math.abs(pulseWave - li) * 1.2);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 18px "Noto Sans CJK SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(names[li] || `Layer ${li + 1}`, xs[li], 34);
+
+      col.forEach(([x, y], ni) => {
+        ctx.fillStyle = glow > 0.3 ? (isBack ? '#fb7185' : '#38bdf8') : '#1e293b';
+        ctx.strokeStyle = glow > 0.3 ? '#fff' : '#64748b';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = isBack ? '#fb7185' : '#38bdf8';
+        ctx.shadowBlur = glow * 18;
+        ctx.beginPath();
+        ctx.arc(x, y, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        if (li === 0 && vd.inputs && vd.inputs[ni]) {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '15px monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(vd.inputs[ni], x - 28, y + 5);
+        }
+        if (li === layers.length - 1 && vd.outputs && vd.outputs[ni]) {
+          ctx.fillStyle = '#34d399';
+          ctx.font = 'bold 16px "Noto Sans CJK SC", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(vd.outputs[ni], x + 28, y + 5);
+        }
+      });
+    });
+  }
+
+  function drawAttentionMatrix(t) {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const vd = SCENE.visual_data || {};
+    const tokens = (vd.tokens && vd.tokens.length >= 4 ? vd.tokens : ['猫', '追', '老鼠', '因为', '它', '很饿']).slice(0, 6);
+    const n = tokens.length;
+    const focus = typeof vd.focus_index === 'number' ? vd.focus_index % n : Math.min(4, n - 1);
+    const isWide = ASPECT === '16:9';
+
+    // Left: Token arcs
+    const arcAreaW = isWide ? W * 0.56 : W - 40;
+    const startX = 48;
+    const stepX = (arcAreaW - 80) / (n - 1);
+    const baseY = isWide ? 245 : 220;
+
+    // Weights focusing heavily on token 0 and focus itself
+    const weights = tokens.map((_, j) => {
+      if (j === 0) return 0.78;
+      if (j === focus) return 0.52;
+      if (j === 2) return 0.22;
+      return 0.12;
+    });
+
+    const reveal = easeOut(t * 1.4);
+    for (let j = 0; j < n; j++) {
+      if (j === focus) continue;
+      const x1 = startX + focus * stepX;
+      const x2 = startX + j * stepX;
+      const midX = (x1 + x2) / 2;
+      const arcH = 45 + Math.abs(focus - j) * 28;
+      const w = weights[j] * reveal;
+      ctx.strokeStyle = j === 0 ? `rgba(251, 191, 36, ${0.25 + 0.75 * w})` : `rgba(56, 189, 248, ${0.15 + 0.65 * w})`;
+      ctx.lineWidth = 2 + 8 * w;
+      ctx.beginPath();
+      ctx.moveTo(x1, baseY - 26);
+      ctx.quadraticCurveTo(midX, baseY - 26 - arcH, x2, baseY - 26);
+      ctx.stroke();
+    }
+
+    tokens.forEach((tok, i) => {
+      const x = startX + i * stepX;
+      const isF = i === focus;
+      const isStrong = i === 0;
+      ctx.fillStyle = isF ? 'rgba(56, 189, 248, 0.24)' : isStrong ? 'rgba(251, 191, 36, 0.22)' : 'rgba(30, 41, 59, 0.9)';
+      ctx.strokeStyle = isF ? '#38bdf8' : isStrong ? '#fbbf24' : '#475569';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x - 36, baseY - 22, 72, 48, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 20px "Noto Sans CJK SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tok, x, baseY + 2);
+    });
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '17px "Noto Sans CJK SC", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(vd.note || 'Attention(Q,K,V) = softmax(QKᵀ / √d_k) V', startX - 18, baseY + 72);
+
+    // Right / Bottom: N x N Attention Heatmap Matrix
+    const cell = isWide ? 44 : 58;
+    const mx = isWide ? W - n * cell - 56 : (W - n * cell) / 2;
+    const my = isWide ? (H - n * cell) / 2 + 12 : 340;
+    const cellsDone = Math.floor(t * n * n * 1.25);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 16px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Attention Weights Matrix', mx + (n * cell)/2, my - 22);
+
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const idx = r * n + c;
+        const val = r === focus ? weights[c] : (r === c ? 0.65 : ((r * 7 + c * 3) % 10) / 24);
+        const alpha = idx <= cellsDone ? val : 0.06;
+        ctx.fillStyle = r === focus && c === 0
+          ? `rgba(251, 191, 36, ${0.2 + 0.8 * alpha})`
+          : `rgba(56, 189, 248, ${0.12 + 0.82 * alpha})`;
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.fillRect(mx + c * cell, my + r * cell, cell, cell);
+        ctx.strokeRect(mx + c * cell, my + r * cell, cell, cell);
+      }
+    }
+  }
+
+  function drawLossCurve(t) {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const vd = SCENE.visual_data || {};
+    const isReward = vd.mode === 'reward';
+    const padL = 94, padR = 46, padT = 46, padB = 64;
+    const gw = W - padL - padR, gh = H - padT - padB;
+
+    // Subtle horizontal gridlines
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.lineWidth = 1.2;
+    for (let g = 1; g <= 4; g++) {
+      const gy = padT + (gh * g) / 4;
+      ctx.beginPath();
+      ctx.moveTo(padL, gy);
+      ctx.lineTo(W - padR, gy);
+      ctx.stroke();
+    }
+
+    // Axes
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT);
+    ctx.lineTo(padL, H - padB);
+    ctx.lineTo(W - padR, H - padB);
+    ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 17px "Noto Sans CJK SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(formatMathPlain(vd.x_label || '训练步数 Steps'), padL + gw / 2, H - 18);
+    ctx.save();
+    ctx.translate(28, padT + gh / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(formatMathPlain(vd.y_label || (isReward ? '累计回报 Return' : '损失函数 Loss')), 0, 0);
+    ctx.restore();
+
+    function curveY(u) {
+      if (isReward) {
+        const s = 1 / (1 + Math.exp(-8 * (u - 0.42)));
+        const ripple = Math.sin(u * 26) * 0.045 * (1 - u);
+        return H - padB - (0.1 + 0.78 * s + ripple) * gh;
+      }
+      const decay = Math.exp(-4.2 * u);
+      const bump = 0.08 * Math.sin(u * 14) * decay;
+      return padT + (1 - (0.1 + 0.8 * decay + bump)) * gh;
+    }
+
+    const steps = 120;
+    const maxI = Math.max(2, Math.floor(easeOut(t) * steps));
+    const strokeColor = isReward ? '#34d399' : '#38bdf8';
+
+    // Gradient area fill under curve
+    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+    grad.addColorStop(0, isReward ? 'rgba(52, 211, 153, 0.24)' : 'rgba(56, 189, 248, 0.24)');
+    grad.addColorStop(1, 'rgba(15, 23, 42, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(padL, H - padB);
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / steps;
+      ctx.lineTo(padL + u * gw, curveY(u));
+    }
+    ctx.lineTo(padL + (maxI / steps) * gw, H - padB);
+    ctx.closePath();
+    ctx.fill();
+
+    // Main curve
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    for (let i = 0; i <= maxI; i++) {
+      const u = i / steps;
+      const x = padL + u * gw;
+      const y = curveY(u);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Glowing head marker
+    const curU = maxI / steps;
+    const cx = padL + curU * gw;
+    const cy = curveY(curU);
+    ctx.fillStyle = '#fbbf24';
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Dynamic, clamped milestones (never overflow or clip)
+    const notes = vd.annotations || ['初始探索震荡', '关键收敛加速区', '稳定最优高原'];
+    const pillColors = ['#fb7185', '#34d399', '#fbbf24'];
+    [0.18, 0.50, 0.84].forEach((u, i) => {
+      if (curU < u || !notes[i]) return;
+      const label = formatMathPlain(notes[i]);
+      const mx = padL + u * gw, my = curveY(u);
+      ctx.font = 'bold 15px "Noto Sans CJK SC", sans-serif';
+      const tw = ctx.measureText(label).width;
+      const bw = Math.min(340, Math.max(150, tw + 28));
+      const bh = 36;
+      const bx = Math.max(padL + 10, Math.min(W - padR - bw - 6, mx - bw / 2));
+      const placeBelow = my < padT + 72;
+      const by = placeBelow ? Math.min(H - padB - bh - 10, my + 24) : my - bh - 22;
+
+      // Connector dot + dashed stem
+      ctx.strokeStyle = pillColors[i % pillColors.length];
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(mx, my);
+      ctx.lineTo(mx, placeBelow ? by : by + bh);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = pillColors[i % pillColors.length];
+      ctx.beginPath();
+      ctx.arc(mx, my, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      ctx.strokeStyle = pillColors[i % pillColors.length];
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx + bw / 2, by + bh / 2);
+    });
+  }
+
+  function drawArchFlow(t) {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const vd = SCENE.visual_data || {};
+    const nodes = (vd.nodes && vd.nodes.length ? vd.nodes : [
+      { title: 'Input 输入', sub: '状态与特征', tag: '01' },
+      { title: 'Core 核心计算', sub: '策略 / 变换', tag: '02' },
+      { title: 'Output 反馈', sub: '奖励与更新', tag: '03' },
+    ]).slice(0, 4);
+    const edges = vd.edges || [];
+    const n = nodes.length;
+    const isWide = ASPECT === '16:9';
+    const colors = ['#38bdf8', '#34d399', '#fbbf24', '#a78bfa'];
+    const activeFloat = t * n;
+
+    if (isWide) {
+      const gap = 58;
+      const boxW = Math.min(238, (W - 64 - gap * (n - 1)) / n);
+      const boxH = 198;
+      const totalW = n * boxW + (n - 1) * gap;
+      const ox = (W - totalW) / 2;
+      const oy = (H - boxH) / 2 - 18;
+
+      for (let i = 0; i < n; i++) {
+        const bx = ox + i * (boxW + gap);
+        const lit = activeFloat >= i ? 1 : 0.36;
+        const isCurrent = activeFloat >= i && activeFloat < i + 1;
+        const col = colors[i % colors.length];
+        ctx.globalAlpha = lit;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.96)';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = isCurrent ? 3.5 : 2;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = isCurrent ? 20 : 0;
+        ctx.beginPath();
+        ctx.roundRect(bx, oy, boxW, boxH, 16);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Tag pill
+        ctx.fillStyle = col;
+        ctx.font = 'bold 14px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(formatMathPlain(nodes[i].tag || `STEP 0${i+1}`), bx + boxW/2, oy + 36);
+
+        // Title
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 21px "Noto Sans CJK SC", sans-serif';
+        const titleLines = wrapTextLines(nodes[i].title || '', boxW - 24, 2);
+        titleLines.forEach((ln, idx) => ctx.fillText(ln, bx + boxW/2, oy + 78 + idx * 26));
+
+        // Sub (clean pixel-width wrap)
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '15.5px "Noto Sans CJK SC", sans-serif';
+        const subLines = wrapTextLines(nodes[i].sub || '', boxW - 26, 2);
+        const subBase = titleLines.length > 1 ? oy + 136 : oy + 124;
+        subLines.forEach((ln, idx) => ctx.fillText(ln, bx + boxW/2, subBase + idx * 24));
+        ctx.globalAlpha = 1;
+
+        // Arrow to next
+        if (i < n - 1) {
+          const ax1 = bx + boxW + 6, ax2 = bx + boxW + gap - 6, ay = oy + boxH / 2;
+          ctx.strokeStyle = activeFloat > i + 0.35 ? '#38bdf8' : 'rgba(148,163,184,0.35)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(ax1, ay);
+          ctx.lineTo(ax2 - 6, ay);
+          ctx.stroke();
+          ctx.fillStyle = activeFloat > i + 0.35 ? '#38bdf8' : 'rgba(148,163,184,0.35)';
+          ctx.beginPath();
+          ctx.moveTo(ax2, ay); ctx.lineTo(ax2 - 10, ay - 6); ctx.lineTo(ax2 - 10, ay + 6); ctx.fill();
+
+          if (edges[i]) {
+            const rawEdge = formatMathPlain(edges[i]);
+            const shortEdge = rawEdge.split(/[：:]/)[0].trim();
+            ctx.font = 'bold 12px "Noto Sans CJK SC", monospace';
+            if (ctx.measureText(shortEdge).width <= gap + 12) {
+              ctx.fillStyle = '#94a3b8';
+              ctx.textAlign = 'center';
+              ctx.fillText(shortEdge, (ax1 + ax2)/2, ay - 14);
+            }
+          }
+          // Glowing packet
+          if (activeFloat > i && activeFloat < i + 1.2) {
+            const p = clamp01(activeFloat - i);
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(ax1 + (ax2 - ax1) * p, ay, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      if (vd.note) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 17px "Noto Sans CJK SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(formatMathPlain(vd.note), W / 2, oy + boxH + 54);
+      }
+    } else {
+      // Vertical 9:16 stack
+      const gap = 36;
+      const boxW = W - 80;
+      const boxH = Math.min(130, (H - 120 - gap * (n - 1)) / n);
+      const oy = 32;
+      const bx = 40;
+      for (let i = 0; i < n; i++) {
+        const by = oy + i * (boxH + gap);
+        const col = colors[i % colors.length];
+        ctx.globalAlpha = activeFloat >= i ? 1 : 0.36;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.96)';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = col;
+        ctx.font = 'bold 16px monospace';
+        ctx.fillText(formatMathPlain(nodes[i].tag || `0${i+1}`), bx + 22, by + 34);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 23px "Noto Sans CJK SC", sans-serif';
+        ctx.fillText(formatMathPlain(nodes[i].title || ''), bx + 22, by + 72);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '18px "Noto Sans CJK SC", sans-serif';
+        ctx.fillText(formatMathPlain(nodes[i].sub || ''), bx + 22, by + 104);
+        ctx.globalAlpha = 1;
+        if (i < n - 1) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(W/2, by + boxH + 4);
+          ctx.lineTo(W/2, by + boxH + gap - 4);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  window.renderAt = function(t) {
+    const progress = clamp01(t);
+    const vtype = SCENE.visual_type;
+    if (vtype === 'title_card') {
+      document.querySelectorAll('.hero-chip').forEach((el, idx) => {
+        const on = progress >= idx * 0.22;
+        el.style.opacity = on ? '1' : '0.35';
+        el.style.transform = on ? 'translateY(0)' : 'translateY(8px)';
+      });
+      return;
+    }
+    if (vtype === 'formula_breakdown') {
+      const cards = document.querySelectorAll('.term-card');
+      const total = cards.length || 1;
+      cards.forEach((el, idx) => {
+        const threshold = (idx + 0.08) / (total + 0.25);
+        const active = progress >= threshold;
+        const current = progress >= threshold && progress < (idx + 1.08) / (total + 0.25);
+        el.style.opacity = active ? '1' : '0.42';
+        el.style.transform = active ? (current ? 'translateY(-4px) scale(1.02)' : 'translateY(0)') : 'translateY(8px)';
+        const cls = el.dataset.color;
+        if (current) el.classList.add(cls); else el.classList.remove(cls);
+      });
+      return;
+    }
+    if (!ctx) return;
+    if (vtype === 'gridworld_rl') drawGridWorld(progress);
+    else if (vtype === 'neural_flow') drawNeuralFlow(progress);
+    else if (vtype === 'attention_matrix') drawAttentionMatrix(progress);
+    else if (vtype === 'loss_curve') drawLossCurve(progress);
+    else drawArchFlow(progress);
+  };
+
+  window.renderAt(1.0);
+})();
+</script>
+</body>
+</html>

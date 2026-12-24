@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --ink-soft: #334155;
+    --muted: #64748b;
+    --line: #cbd5e1;
+    --blue: #2563eb;
+    --emerald: #059669;
+    --amber: #d97706;
+    --rose: #e11d48;
+    --purple: #7c3aed;
+    --sans: "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  sub, sup { font-size: 0.68em; line-height: 0; vertical-align: baseline; position: relative; }
+  sub { bottom: -0.22em; }
+  sup { top: -0.4em; }
+  body {
+    width: 1080px;
+    height: 1440px;
+    overflow: hidden;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--ink);
+    font-family: var(--sans);
+    display: flex;
+    flex-direction: column;
+    padding: 52px 58px 46px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 2px solid #e2e8f0;
+    font-size: 24px;
+    color: var(--muted);
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .ep-tag {
+    background: #eff6ff;
+    color: var(--blue);
+    border: 1.5px solid #bfdbfe;
+    padding: 4px 16px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 21px;
+    font-weight: 800;
+  }
+  .head {
+    margin-top: 24px;
+    margin-bottom: 18px;
+  }
+  .domain-chip {
+    display: inline-block;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--emerald);
+    background: #ecfdf5;
+    border: 1.5px solid #a7f3d0;
+    padding: 4px 14px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: {{ "58px" if scene.visual_type == "title_card" else "48px" }};
+    font-weight: 900;
+    line-height: 1.24;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 22px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    padding: 28px 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    margin: 6px 0 20px;
+  }
+  canvas#viz { width: 100%; height: 100%; display: block; }
+  /* Formula Card */
+  .formula-box {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+  }
+  .formula-banner {
+    background: #0f172a;
+    color: #f8fafc;
+    border-radius: 16px;
+    padding: 30px 24px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 33px;
+    font-weight: 800;
+    letter-spacing: 0.015em;
+  }
+  .term-list {
+    display: grid;
+    gap: 16px;
+  }
+  .term-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 18px 22px;
+  }
+  .sym-pill {
+    flex: 0 0 auto;
+    min-width: 150px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 800;
+    padding: 8px 14px;
+    border-radius: 10px;
+  }
+  .b-blue { background: #eff6ff; color: #1d4ed8; border: 1.5px solid #bfdbfe; }
+  .b-amber { background: #fffbeb; color: #b45309; border: 1.5px solid #fde68a; }
+  .b-emerald { background: #ecfdf5; color: #047857; border: 1.5px solid #a7f3d0; }
+  .b-rose { background: #fff1f2; color: #be123c; border: 1.5px solid #fecdd3; }
+  .b-purple { background: #f5f3ff; color: #6d28d9; border: 1.5px solid #ddd6fe; }
+  .term-meaning {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    line-height: 1.4;
+  }
+  /* Cover Card */
+  .cover-box {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .cover-dark {
+    flex: 1 1 auto;
+    background: linear-gradient(145deg, #0b1121 0%, #15223d 100%);
+    border-radius: 18px;
+    padding: 40px 36px;
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+  }
+  .cover-formula {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    padding: 16px 20px;
+    border-radius: 12px;
+    text-align: center;
+  }
+  .cover-analogy {
+    font-size: 30px;
+    line-height: 1.55;
+    color: #fde68a;
+    font-weight: 700;
+  }
+  .cover-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .cover-chip {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1.5px solid #bfdbfe;
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .takeaway {
+    background: #eff6ff;
+    border-left: 7px solid var(--blue);
+    border-radius: 0 14px 14px 0;
+    padding: 20px 24px;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  footer {
+    margin-top: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 21px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <header>
+    <span class="brand-row">
+      <span class="ep-tag">EP{{ "%02d"|format(blueprint.ep_no) }} / {{ "%02d"|format(blueprint.total_eps) }}</span>
+      <span>{{ blueprint.series_title }}</span>
+    </span>
+    <span style="font-family:var(--mono);">P{{ "%02d"|format(scene.step_no) }} / {{ "%02d"|format(total_scenes) }}</span>
+  </header>
+
+  <div class="head">
+    <div class="domain-chip">{{ blueprint.domain }} · {{ scene.subtitle_badge or scene.role }}</div>
+    <h1>{{ scene.heading }}</h1>
+  </div>
+
+  <div class="stage">
+    {% if scene.visual_type == "title_card" %}
+      <div class="cover-box">
+        <div class="cover-dark">
+          <div style="font-family:var(--mono);color:#94a3b8;font-size:22px;">CORE CONCEPT · {{ blueprint.core_concept }}</div>
+          <div class="cover-analogy">💡 直觉类比：{{ blueprint.intuition_analogy }}</div>
+          {% if blueprint.key_formula %}
+            <div class="cover-formula">{{ blueprint.key_formula | mathfmt }}</div>
+          {% endif %}
+          {% if blueprint.recap_prev %}
+            <div style="font-size:21px;color:#cbd5e1;">{{ blueprint.recap_prev }}</div>
+          {% endif %}
+        </div>
+        <div class="cover-chips">
+          {% for h in scene.visual_data.get("highlights", [blueprint.core_concept, "直觉图解", "核心公式"]) %}
+            <span class="cover-chip">▸ {{ h }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    {% elif scene.visual_type == "formula_breakdown" %}
+      <div class="formula-box">
+        <div class="formula-banner">{{ (scene.formula_expr or blueprint.key_formula) | mathfmt }}</div>
+        <div class="term-list">
+          {% for term in scene.formula_terms %}
+            <div class="term-row">
+              <div class="sym-pill b-{{ term.color }}">{{ term.symbol | mathfmt }}</div>
+              <div class="term-meaning">{{ term.meaning }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <canvas id="viz" width="900" height="740"></canvas>
+    {% endif %}
+  </div>
+
+  <div class="takeaway">{{ scene.takeaway }}</div>
+
+  <footer>
+    <span>{{ brand }} · {{ author }}</span>
+    <span>{{ blueprint.next_teaser[:28] if scene.step_no == total_scenes else blueprint.core_concept }}</span>
+  </footer>
+
+<script>
+(() => {
+  const SCENE = {{ scene_json | safe }};
+  const canvas = document.getElementById('viz');
+  const ctx = canvas ? canvas.getContext('2d') : null;
+
+  const SUB_MAP = { '0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','+':'₊','-':'₋','a':'ₐ','e':'ₑ','i':'ᵢ','j':'ⱼ','k':'ₖ','n':'ₙ','o':'ₒ','r':'ᵣ','s':'ₛ','t':'ₜ','x':'ₓ' };
+  const SUP_MAP = { '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','n':'ⁿ','t':'ᵗ','T':'ᵀ' };
+  function formatMathPlain(text) {
+    return String(text || '')
+      .replace(/_\{([^}]+)\}/g, (_, g) => [...g].map(ch => SUB_MAP[ch] || ch).join(''))
+      .replace(/\^\{([^}]+)\}/g, (_, g) => [...g].map(ch => SUP_MAP[ch] || ch).join(''))
+      .replace(/_([A-Za-z0-9])/g, (_, ch) => SUB_MAP[ch] || '_' + ch)
+      .replace(/\^([0-9+\-nT])/g, (_, ch) => SUP_MAP[ch] || '^' + ch);
+  }
+
+  function wrapTextLines(text, maxWidth, maxLines = 2) {
+    const s = formatMathPlain(text);
+    const lines = [];
+    let cur = '';
+    for (const ch of s) {
+      const test = cur + ch;
+      if (ctx.measureText(test).width > maxWidth && cur) {
+        lines.push(cur);
+        cur = ch;
+        if (lines.length >= maxLines - 1) break;
+      } else {
+        cur = test;
+      }
+    }
+    if (lines.length < maxLines && cur) {
+      let rest = cur;
+      const usedLen = lines.join('').length + cur.length;
+      if (usedLen < s.length) {
+        while (rest.length > 1 && ctx.measureText(rest + '…').width > maxWidth) rest = rest.slice(0, -1);
+        rest += '…';
+      }
+      lines.push(rest);
+    }
+    return lines;
+  }
+
+  if (ctx) {
+    const W = canvas.width, H = canvas.height;
+    const vtype = SCENE.visual_type;
+    const vd = SCENE.visual_data || {};
+
+    if (vtype === 'gridworld_rl') {
+      const cols = 4, rows = 4, cell = 132;
+      const ox = (W - cols * cell) / 2, oy = 32;
+      const trap = [2, 1], goal = [3, 3];
+      const bad = [[0,0],[1,0],[2,0],[2,1]];
+      const best = [[0,0],[0,1],[0,2],[1,2],[2,2],[2,3],[3,3]];
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const px = ox + x * cell, py = oy + y * cell;
+          const dist = (3 - x) + (3 - y);
+          let fill = `rgba(16, 185, 129, ${Math.max(0.06, (6 - dist) / 14)})`;
+          let stroke = '#94a3b8';
+          if (x === trap[0] && y === trap[1]) { fill = '#ffe4e6'; stroke = '#f43f5e'; }
+          else if (x === goal[0] && y === goal[1]) { fill = '#fef3c7'; stroke = '#d97706'; }
+          else if (x === 0 && y === 0) { fill = '#eff6ff'; stroke = '#2563eb'; }
+          ctx.fillStyle = fill;
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.roundRect(px + 5, py + 5, cell - 10, cell - 10, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          if (x === trap[0] && y === trap[1]) {
+            ctx.fillStyle = '#e11d48';
+            ctx.font = 'bold 30px monospace';
+            ctx.fillText('-10', px + cell/2, py + cell/2 - 14);
+            ctx.font = 'bold 19px "Noto Sans CJK SC", sans-serif';
+            ctx.fillText('陷阱', px + cell/2, py + cell/2 + 20);
+          } else if (x === goal[0] && y === goal[1]) {
+            ctx.fillStyle = '#b45309';
+            ctx.font = 'bold 30px monospace';
+            ctx.fillText('+10', px + cell/2, py + cell/2 - 14);
+            ctx.font = 'bold 19px "Noto Sans CJK SC", sans-serif';
+            ctx.fillText('终点', px + cell/2, py + cell/2 + 20);
+          } else {
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 22px monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.fillText(((6 - dist) * 1.5).toFixed(1), px + cell - 14, py + 14);
+            if (x === 0 && y === 0) {
+              ctx.fillStyle = '#2563eb';
+              ctx.font = 'bold 16px monospace';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText('START', px + 14, py + cell - 12);
+            }
+          }
+        }
+      }
+
+      // Dashed red early exploration path (hitting trap)
+      ctx.strokeStyle = 'rgba(225, 29, 72, 0.55)';
+      ctx.lineWidth = 4.5;
+      ctx.setLineDash([10, 8]);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      bad.forEach(([x, y], i) => {
+        const cx = ox + x * cell + cell/2, cy = oy + y * cell + cell/2;
+        if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Solid blue optimal converged path
+      ctx.strokeStyle = '#2563eb';
+      ctx.lineWidth = 7.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      best.forEach(([x, y], i) => {
+        const cx = ox + x * cell + cell/2, cy = oy + y * cell + cell/2;
+        if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+      });
+      ctx.stroke();
+
+      // Waypoint markers
+      best.forEach(([x, y], i) => {
+        const cx = ox + x * cell + cell/2, cy = oy + y * cell + cell/2;
+        ctx.fillStyle = i === best.length - 1 ? '#d97706' : '#2563eb';
+        ctx.beginPath();
+        ctx.arc(cx, cy, i === 0 || i === best.length - 1 ? 11 : 6.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Legend badges + caption
+      const ly = oy + rows * cell + 46;
+      const items = [
+        { color: '#e11d48', text: '虚线：早期试错踩坑' },
+        { color: '#2563eb', text: '实线：收敛最优策略' },
+        { color: '#059669', text: '底色：状态价值 V(s)' },
+      ];
+      ctx.font = 'bold 20px "Noto Sans CJK SC", sans-serif';
+      const spacing = 266;
+      const startLX = (W - spacing * 3 + 30) / 2;
+      items.forEach((it, idx) => {
+        const ix = startLX + idx * spacing;
+        ctx.fillStyle = it.color;
+        ctx.beginPath();
+        ctx.arc(ix + 10, ly - 5, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#334155';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(it.text, ix + 24, ly - 4);
+      });
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 24px "Noto Sans CJK SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      const capLines = wrapTextLines(vd.legend || '价值热力从终点反向扩散 → 收敛至蓝色最优路径', W - 80, 2);
+      capLines.forEach((ln, idx) => ctx.fillText(ln, W/2, ly + 46 + idx * 32));
+
+    } else if (vtype === 'neural_flow') {
+      const layers = [3, 5, 5, 3];
+      const names = vd.layers || ['输入层', '隐藏特征 1', '隐藏特征 2', '输出概率'];
+      const xs = layers.map((_, i) => 125 + (i * (W - 250)) / (layers.length - 1));
+      const coords = layers.map((n, li) => {
+        const gap = 112;
+        const sy = (H - (n - 1) * gap) / 2 + 24;
+        return Array.from({ length: n }, (_, ni) => [xs[li], sy + ni * gap]);
+      });
+      for (let li = 0; li < layers.length - 1; li++) {
+        for (const [x1, y1] of coords[li]) {
+          for (const [x2, y2] of coords[li + 1]) {
+            ctx.strokeStyle = vd.mode === 'backprop' ? 'rgba(225, 29, 72, 0.25)' : 'rgba(37, 99, 235, 0.24)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          }
+        }
+      }
+      coords.forEach((col, li) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 24px "Noto Sans CJK SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(formatMathPlain(names[li] || `L${li+1}`), xs[li], 42);
+        col.forEach(([x, y]) => {
+          ctx.fillStyle = li === 0 ? '#eff6ff' : li === layers.length - 1 ? '#ecfdf5' : '#ffffff';
+          ctx.strokeStyle = li === layers.length - 1 ? '#059669' : '#2563eb';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+      });
+
+    } else if (vtype === 'attention_matrix') {
+      const tokens = (vd.tokens && vd.tokens.length >= 4 ? vd.tokens : ['猫', '追', '老鼠', '因为', '它', '很饿']).slice(0, 6);
+      const n = tokens.length;
+      const focus = typeof vd.focus_index === 'number' ? vd.focus_index % n : Math.min(4, n - 1);
+      const weights = tokens.map((_, j) => j === 0 ? 0.82 : j === focus ? 0.52 : j === 2 ? 0.22 : 0.12);
+      const sx = 95, stepX = (W - 190) / (n - 1), by = 220;
+
+      for (let j = 0; j < n; j++) {
+        if (j === focus) continue;
+        const x1 = sx + focus * stepX, x2 = sx + j * stepX;
+        const arcH = 55 + Math.abs(focus - j) * 28;
+        ctx.strokeStyle = j === 0 ? '#d97706' : 'rgba(37, 99, 235, 0.45)';
+        ctx.lineWidth = 2 + 10 * weights[j];
+        ctx.beginPath(); ctx.moveTo(x1, by - 30); ctx.quadraticCurveTo((x1+x2)/2, by - 30 - arcH, x2, by - 30); ctx.stroke();
+      }
+      tokens.forEach((tok, i) => {
+        const x = sx + i * stepX;
+        ctx.fillStyle = i === focus ? '#eff6ff' : i === 0 ? '#fffbeb' : '#f1f5f9';
+        ctx.strokeStyle = i === focus ? '#2563eb' : i === 0 ? '#d97706' : '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x - 48, by - 28, 96, 56, 12); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 26px "Noto Sans CJK SC", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(tok, x, by);
+      });
+      const cell = 64, mx = (W - n * cell) / 2, my = 315;
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const val = r === focus ? weights[c] : (r === c ? 0.65 : ((r * 7 + c * 3) % 10) / 24);
+          ctx.fillStyle = r === focus && c === 0 ? `rgba(217, 119, 6, ${0.25 + 0.7 * val})` : `rgba(37, 99, 235, ${0.1 + 0.8 * val})`;
+          ctx.fillRect(mx + c * cell, my + r * cell, cell - 4, cell - 4);
+        }
+      }
+
+    } else if (vtype === 'loss_curve') {
+      const isReward = vd.mode === 'reward';
+      const padL = 104, padR = 46, padT = 68, padB = 96;
+      const gw = W - padL - padR, gh = H - padT - padB;
+
+      // Subtle gridlines
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.6;
+      for (let g = 1; g <= 4; g++) {
+        const gy = padT + (gh * g) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+      }
+
+      // Axes
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, H - padB); ctx.lineTo(W - padR, H - padB); ctx.stroke();
+
+      function cy(u) {
+        if (isReward) return H - padB - (0.1 + 0.78 / (1 + Math.exp(-8 * (u - 0.42)))) * gh;
+        return padT + (1 - (0.1 + 0.8 * Math.exp(-4.2 * u))) * gh;
+      }
+
+      // Soft area fill
+      const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+      grad.addColorStop(0, isReward ? 'rgba(5, 150, 105, 0.22)' : 'rgba(37, 99, 235, 0.2)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(padL, H - padB);
+      for (let i = 0; i <= 100; i++) {
+        const u = i / 100;
+        ctx.lineTo(padL + u * gw, cy(u));
+      }
+      ctx.lineTo(padL + gw, H - padB);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main curve
+      ctx.strokeStyle = isReward ? '#059669' : '#2563eb'; ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const u = i / 100;
+        const x = padL + u * gw, y = cy(u);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Dynamic clamped annotation pills with AABB collision avoidance
+      const notes = vd.annotations || ['初期震荡', '快速跃升', '稳定收敛'];
+      const styles = [
+        ['#fff1f2', '#e11d48', '#9f1239'],
+        ['#ecfdf5', '#059669', '#065f46'],
+        ['#fffbeb', '#d97706', '#92400e'],
+      ];
+      const placed = [];
+      [0.20, 0.50, 0.84].forEach((u, i) => {
+        if (!notes[i]) return;
+        const label = formatMathPlain(notes[i]);
+        const x = padL + u * gw, y = cy(u);
+        const [bg, bd, fg] = styles[i % styles.length];
+
+        ctx.font = 'bold 20px "Noto Sans CJK SC", sans-serif';
+        const tw = ctx.measureText(label).width;
+        const bw = Math.min(gw - 24, Math.max(180, tw + 34));
+        const bh = 46;
+        // Pull middle pill slightly left on rising curve to open wide breathing room for pill 3
+        const anchorX = (i === 1 && isReward) ? x - bw * 0.62 : x - bw / 2;
+        const bx = Math.max(padL + 12, Math.min(W - padR - bw - 8, anchorX));
+        let placeBelow = y < padT + 100;
+        let by = placeBelow ? Math.min(H - padB - bh - 16, y + 34) : Math.max(padT + 8, y - bh - 30);
+
+        const overlaps = (ax, ay, aw, ah) => placed.some(
+          p => !(ax + aw + 12 < p.x || ax > p.x + p.w + 12 || ay + ah + 12 < p.y || ay > p.y + p.h + 12)
+        );
+        if (overlaps(bx, by, bw, bh)) {
+          const altBelow = !placeBelow;
+          const altY = altBelow ? Math.min(H - padB - bh - 16, y + 42) : Math.max(padT + 8, y - bh - 36);
+          if (!overlaps(bx, altY, bw, bh)) {
+            placeBelow = altBelow;
+            by = altY;
+          } else {
+            by = placeBelow ? Math.min(H - padB - bh - 12, by + 58) : Math.max(padT + 8, by - 58);
+          }
+        }
+        placed.push({ x: bx, y: by, w: bw, h: bh });
+
+        const stemX = Math.max(bx + 18, Math.min(bx + bw - 18, x));
+        ctx.strokeStyle = bd;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(stemX, placeBelow ? by : by + bh);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = bd;
+        ctx.beginPath(); ctx.arc(x, y, 8.5, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = bg; ctx.strokeStyle = bd; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 11); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + bw / 2, by + bh / 2);
+      });
+
+      ctx.fillStyle = '#475569'; ctx.font = 'bold 24px "Noto Sans CJK SC", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(formatMathPlain(vd.x_label || '训练步数 Steps'), padL + gw / 2, H - 30);
+      ctx.save();
+      ctx.translate(36, padT + gh / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(formatMathPlain(vd.y_label || (isReward ? '累计回报 Return' : '损失函数 Loss')), 0, 0);
+      ctx.restore();
+
+    } else {
+      // Clean vertical Jay Alammar Architecture Stack
+      const nodes = (vd.nodes && vd.nodes.length ? vd.nodes : [
+        { title: 'Input 输入', sub: '状态与特征', tag: '01' },
+        { title: 'Core 核心模块', sub: '策略与变换', tag: '02' },
+        { title: 'Output 输出', sub: '反馈与更新', tag: '03' },
+      ]).slice(0, 4);
+      const edges = vd.edges || [];
+      const n = nodes.length;
+      const gap = 52;
+      const boxH = Math.min(134, (H - 86 - gap * (n - 1)) / n);
+      const bx = 46, boxW = W - 92;
+      const pal = [
+        ['#eff6ff', '#2563eb', '#1e3a8a'],
+        ['#ecfdf5', '#059669', '#065f46'],
+        ['#fffbeb', '#d97706', '#92400e'],
+        ['#f5f3ff', '#7c3aed', '#5b21b6'],
+      ];
+      const startY = (H - (n * boxH + (n - 1) * gap) - 46) / 2;
+      for (let i = 0; i < n; i++) {
+        const by = startY + i * (boxH + gap);
+        const [bg, bd, fg] = pal[i % pal.length];
+        ctx.fillStyle = bg; ctx.strokeStyle = bd; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 16); ctx.fill(); ctx.stroke();
+
+        // Tag pill on top-right
+        const tagText = formatMathPlain(nodes[i].tag || `0${i+1}`);
+        ctx.font = 'bold 19px monospace';
+        const tagW = Math.max(66, ctx.measureText(tagText).width + 26);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = bd;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.roundRect(bx + boxW - tagW - 22, by + 20, tagW, 34, 999); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = bd; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tagText, bx + boxW - tagW / 2 - 22, by + 37);
+
+        // Title & Sub
+        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = fg; ctx.font = 'bold 30px "Noto Sans CJK SC", sans-serif';
+        ctx.fillText(formatMathPlain(nodes[i].title || ''), bx + 28, by + 56);
+        ctx.fillStyle = '#334155'; ctx.font = '22px "Noto Sans CJK SC", sans-serif';
+        const subLines = wrapTextLines(nodes[i].sub || '', boxW - 56, 2);
+        subLines.forEach((ln, idx) => ctx.fillText(ln, bx + 28, by + 98 + idx * 28));
+
+        if (i < n - 1) {
+          const ay1 = by + boxH + 4, ay2 = by + boxH + gap - 4;
+          const ax = bx + 84;
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(ax, ay1); ctx.lineTo(ax, ay2 - 9); ctx.stroke();
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath(); ctx.moveTo(ax, ay2); ctx.lineTo(ax - 9, ay2 - 12); ctx.lineTo(ax + 9, ay2 - 12); ctx.fill();
+          if (edges[i]) {
+            const edgeText = formatMathPlain(edges[i]);
+            ctx.font = 'bold 19px "Noto Sans CJK SC", monospace';
+            const ew = Math.min(boxW - 140, ctx.measureText(edgeText).width + 28);
+            const ey = (ay1 + ay2) / 2;
+            ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.roundRect(ax + 24, ey - 17, ew, 34, 8); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#334155'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            const el = wrapTextLines(edgeText, ew - 24, 1)[0] || '';
+            ctx.fillText(el, ax + 38, ey);
+          }
+        }
+      }
+      if (vd.note) {
+        ctx.fillStyle = '#475569'; ctx.font = 'bold 21px "Noto Sans CJK SC", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+        ctx.fillText(formatMathPlain(vd.note), W/2, H - 14);
+      }
+    }
+  }
+})();
+</script>
+</body>
+</html>
